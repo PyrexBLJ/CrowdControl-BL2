@@ -430,8 +430,20 @@ def Circle(Location: None, Layers: 1, LayerIncrease: 2, Baseamount: 6, OffSet: 6
             circlenet.append(make_struct("Vector", X=Location.X + OffSet * math.cos(2*math.pi*((u+1)/((LayerIncrease * i) + Baseamount))) * (i + 1), Y=Location.Y + OffSet * math.sin(2*math.pi*((u+1)/((LayerIncrease * i) + Baseamount))) * (i + 1), Z=Location.Z + ZOffSet))
     return circlenet
 
+def GetActivePopulationMaster() -> UObject:
+    # find_all returns every WillowPopulationMaster in memory, including ones from map
+    # packages SpawnPawn loads to get enemy data (e.g. Mines_P for the Aster warlords).
+    # Those belong to a world that isn't running, so spawning through them crashes the game.
+    world = ENGINE.GetCurrentWorldInfo()
+    fallback = None
+    for pm in unrealsdk.find_all("WillowPopulationMaster"):
+        if pm.WorldInfo == world:
+            return pm
+        fallback = pm
+    return fallback
+
 def SpawnPawn(enemytospawn: str, quantity: int, PC: UObject, name: str = "", friendly: bool = False, level_boost: int = 0) -> List[UObject]:
-    popmaster = unrealsdk.find_all("WillowPopulationMaster")[-1]
+    popmaster = GetActivePopulationMaster()
     maptoload = Enemies[enemytospawn][1]
 
     already_loaded = True
@@ -487,7 +499,7 @@ def SpawnPawn(enemytospawn: str, quantity: int, PC: UObject, name: str = "", fri
     return actors
 
 def SpawnChubby(quantity: int, PC: UObject) -> List[UObject]:
-    popmaster = unrealsdk.find_all("WillowPopulationMaster")[-1]
+    popmaster = GetActivePopulationMaster()
     actors: List[UObject] = []
 
     for i in range(quantity):
@@ -539,7 +551,7 @@ def SpawnChubby(quantity: int, PC: UObject) -> List[UObject]:
     return actors
 
 def Spawnlootboi(quantity: int, PC: UObject) -> List[UObject]:
-    popmaster = unrealsdk.find_all("WillowPopulationMaster")[-1]
+    popmaster = GetActivePopulationMaster()
     actors: List[UObject] = []
 
     for i in range(quantity):
@@ -584,7 +596,7 @@ def Spawnlootboi(quantity: int, PC: UObject) -> List[UObject]:
     return actors
 
 def SpawnIO(iotospawn: str, quantity: int, PC: UObject, location: UStruct, rotation: UStruct) -> List[UObject]:
-    popmaster = unrealsdk.find_all("WillowPopulationMaster")[-1]
+    popmaster = GetActivePopulationMaster()
     maptoload = InteractiveObjects[iotospawn][2]
 
     already_loaded = True
