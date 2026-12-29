@@ -16,6 +16,7 @@ class SuperHot(Effect):
 
     def speed_change(self, obj: UObject, args: WrappedStruct,ret: Any, func: BoundFunction) -> None:
         if str(ENGINE.GetCurrentWorldInfo().GetStreamingPersistentMapName().lower()) not in ["menumap", "loader", "exampleentry"]:
+            self.fix_player_controller()
             if "Vehicle" not in str(self.pc.Pawn):
                 if 1/720 * self.pc.Pawn.CurrentPawnSpeed <= 0.05:
                     ENGINE.GetCurrentWorldInfo().TimeDilation = 0.05

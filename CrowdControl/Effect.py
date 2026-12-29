@@ -62,18 +62,19 @@ class Effect:
                 NotifyEffect(self.id, response, self.effect_name, self.pc)
 
     def fix_player_controller(self):
-        found_pc: bool = False
-        for playerState in ENGINE.GetCurrentWorldInfo().GRI.PRIArray:
-            if self.pc._get_address() == playerState.Owner._get_address():
-                found_pc = True
-        found_backup_pc: bool = False
-        if found_pc == False:                                                       # we have a problem the saved player controller object in this effect doesnt exist anymore, employ backup strat
-            for playerState in ENGINE.GetCurrentWorldInfo().GRI.PRIArray:
-                if self.unique_identifier == playerState.PlayerName:       # this is the best unique identifier i could find in the playerstate that i know is always there, i know its not ideal
-                    self.pc = playerState.Owner
-                    found_backup_pc = True
-        if found_backup_pc == False:                                                # we have a real problem, panic and just put it on the host now i guess
-            self.pc = get_pc()
+        # self.pc is a raw pointer saved when the effect started. after a map load the old controller gets destroyed and
+        # touching any property on it reads freed memory and crashes the game, so only ever compare its address here
+        gri = ENGINE.GetCurrentWorldInfo().GRI
+        players = [playerState for playerState in gri.PRIArray if playerState is not None and playerState.Owner is not None] if gri is not None else []
+        pc_address = self.pc._get_address() if self.pc is not None else 0
+        for playerState in players:
+            if pc_address == playerState.Owner._get_address():
+                return                                                              # still the same live controller, nothing to fix
+        for playerState in players:                                                 # we have a problem the saved player controller object in this effect doesnt exist anymore, employ backup strat
+            if self.unique_identifier == playerState.PlayerName:                    # this is the best unique identifier i could find in the playerstate that i know is always there, i know its not ideal
+                self.pc = playerState.Owner
+                return
+        self.pc = get_pc()                                                          # we have a real problem, panic and just put it on the host now i guess
 
     def stop_effect(self, response: str = "Finished", respond:bool = True): #available responses: https://developer.crowdcontrol.live/sdk/simpletcp/structure.html#effect-instance-messages
         self.is_running = False

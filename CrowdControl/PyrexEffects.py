@@ -312,6 +312,7 @@ class DefinitelyRealViewerBadass(Effect):
         if viewer_badass_cooldown_enabled == True:
             from . import ViewerBadassCooldown
             if (viewer_badass_cooldown_start_time + (int(ViewerBadassCooldown.value) * 60)) <= time.time():
+                self.fix_player_controller() # the cooldown can outlive a map load
                 SetEffectStatus("viewer_badass", 0x82, self.pc)
                 viewer_badass_cooldown_enabled = False
                 remove_hook("WillowGame.WillowGameViewportClient:Tick", Type.PRE, "viewer_badass_cooldown")

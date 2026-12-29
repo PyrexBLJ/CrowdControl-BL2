@@ -22,7 +22,7 @@ __all__ = ["Load", "RequestEffect", "NotifyEffect", "Internal"]
 Shared = None
 
 TIMEOUT = 15
-MOD_VERSION = "1.0.3"  # keep in sync with pyproject.toml
+MOD_VERSION = "1.0.5"  # keep in sync with pyproject.toml
 
 # SimpleTCP request types the CC app can send us
 REQ_EFFECT_TEST = 0
@@ -126,6 +126,7 @@ def CrowdControlSocket(obj: UObject, args: WrappedStruct, ret: Any, func: BoundF
                     stop_code = message.get("code")
                     for inst in list(effect_instances):
                         if inst.is_running and (stop_code is None or inst.effect_name == stop_code):
+                            inst.fix_player_controller()
                             inst.stop_effect()
                             effect_instances.discard(inst)
                     NotifyEffect(message["id"], "Success", stop_code, get_pc())
@@ -260,6 +261,7 @@ def CrowdControlLoadedMap(obj: UObject,args: WrappedStruct,ret: Any,func: BoundF
     global effect_instances
     for inst in effect_instances:
         if inst.is_running:
+            inst.fix_player_controller() # the player controller gets replaced on map load, dont keep the dead one around
             inst.on_map_change()
             inst.map_change_finalized()
 
@@ -273,6 +275,7 @@ def CrowdControlDrawHUD(obj: UObject,args: WrappedStruct,ret: Any,func: BoundFun
             if (inst.start_time + inst.duration) <= time.time():
                 #print("stopping timed effect")
                 effects_to_remove.append(inst)
+                inst.fix_player_controller() # subclasses use self.pc before calling super().stop_effect(), make sure its not a destroyed controller first
                 inst.stop_effect()
     for e in effects_to_remove:
         effect_instances.remove(e)
